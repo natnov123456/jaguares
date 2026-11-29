@@ -1,0 +1,29 @@
+flowchart TB
+    classDef persona fill:#08427b,color:#fff,stroke:#052e56
+    classDef sistema fill:#1168bd,color:#fff,stroke:#0b4884
+    classDef externo fill:#999,color:#fff,stroke:#6b6b6b
+
+    visitante["👤 Visitante / Donante<br/><small>Consulta el sitio, dona por QR o transferencia, verifica certificados</small>"]:::persona
+    participante["👤 Participante<br/><small>Se inscribe a cursos y eventos, descarga certificados</small>"]:::persona
+    voluntario["👤 Voluntario<br/><small>Postula, recibe asignaciones y registra horas</small>"]:::persona
+    directora["👤 Directora Ejecutiva<br/><small>Administra contenidos, usuarios e indicadores</small>"]:::persona
+    contador["👤 Contador<br/><small>Registra y verifica donaciones, reportes financieros</small>"]:::persona
+    operaciones["👤 Enc. Operaciones / Docente<br/><small>Gestiona eventos, cursos y asistencia</small>"]:::persona
+
+    sistema["🖥️ Plataforma Web Institucional<br/>y de Gestión de Actividades<br/><small>Cursos, eventos, certificados, donaciones,<br/>voluntariado, sitio público y reportes</small>"]:::sistema
+
+    correo["📧 Servicio de correo SMTP<br/><small>Gmail / Brevo</small>"]:::externo
+    banco["🏦 Banco de la Fundación<br/><small>Recibe pagos QR y transferencias</small>"]:::externo
+    video["🎞️ YouTube / Vimeo<br/><small>Videos de la galería</small>"]:::externo
+
+    visitante -- "HTTPS" --> sistema
+    participante -- "HTTPS" --> sistema
+    voluntario -- "HTTPS" --> sistema
+    directora -- "HTTPS" --> sistema
+    contador -- "HTTPS" --> sistema
+    operaciones -- "HTTPS" --> sistema
+
+    sistema -- "Envía confirmaciones, recordatorios,<br/>comprobantes y encuestas (SMTP)" --> correo
+    visitante -. "Paga en su banco" .-> banco
+    contador -. "Revisa el extracto<br/>para verificar" .-> banco
+    sistema -- "Inserta videos (iframe)" --> video

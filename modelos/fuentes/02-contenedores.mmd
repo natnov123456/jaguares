@@ -1,0 +1,29 @@
+flowchart TB
+    classDef persona fill:#08427b,color:#fff,stroke:#052e56
+    classDef contenedor fill:#438dd5,color:#fff,stroke:#2e6295
+    classDef bd fill:#438dd5,color:#fff,stroke:#2e6295
+    classDef externo fill:#999,color:#fff,stroke:#6b6b6b
+
+    usuarios["👥 Usuarios<br/><small>Visitantes, participantes, voluntarios y personal</small>"]:::persona
+
+    subgraph plataforma["Plataforma Web — Fundación Unión de los Jaguares"]
+        proxy["Proxy inverso<br/><b>[Caddy 2]</b><br/><small>HTTPS (TLS automático), redirección HTTP→HTTPS</small>"]:::contenedor
+        spa["Frontend Web<br/><b>[React 19 + Vite, servido por nginx]</b><br/><small>Sitio público, panel del participante<br/>y paneles administrativos por rol</small>"]:::contenedor
+        api["API Backend<br/><b>[ASP.NET Core — C#]</b><br/><small>REST + JSON, JWT, Swagger/OpenAPI,<br/>tareas programadas (recordatorios)</small>"]:::contenedor
+        db[("Base de datos relacional<br/><b>[PostgreSQL 16]</b><br/><small>Esquema en db/*.sql<br/>PK/FK, índices, transacciones ACID</small>")]:::bd
+        cache[("Caché distribuida<br/><b>[Redis 7]</b><br/><small>Panel de indicadores (10 min)</small>")]:::bd
+        archivos[("Almacenamiento de archivos<br/><b>[Volumen /datos/uploads]</b><br/><small>Certificados, fotos, plantillas</small>")]:::bd
+        monitoreo["Monitoreo<br/><b>[Uptime Kuma]</b><br/><small>Disponibilidad RNF-04</small>"]:::contenedor
+    end
+
+    correo["📧 Servidor SMTP"]:::externo
+
+    usuarios -- "HTTPS" --> proxy
+    proxy -- "HTTP" --> spa
+    proxy -- "HTTP /api/*" --> api
+    spa -- "Llamadas REST/JSON con JWT (Axios)" --> api
+    api -- "EF Core + Npgsql (SQL)" --> db
+    api -- "StackExchange.Redis" --> cache
+    api -- "Lectura/escritura de archivos" --> archivos
+    api -- "SMTP (System.Net.Mail)" --> correo
+    monitoreo -- "GET /health/live" --> api

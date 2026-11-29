@@ -1,0 +1,67 @@
+flowchart LR
+    classDef ctrl fill:#85bbf0,color:#000,stroke:#5d82a8
+    classDef svc fill:#85bbf0,color:#000,stroke:#5d82a8
+    classDef repo fill:#85bbf0,color:#000,stroke:#5d82a8
+    classDef ext fill:#999,color:#fff,stroke:#6b6b6b
+    classDef trans fill:#f5da81,color:#000,stroke:#b39b4f
+
+    spa["Frontend Web<br/>(React)"]:::ext
+
+    jwt["JWT Middleware +<br/>autorización por rol<br/><small>Seguridad.cs</small>"]:::trans
+    rate["Rate limiting +<br/>Registro de actividad"]:::trans
+
+    subgraph API["FundacionJaguares.Api — Controllers"]
+        cCur["CursosController"]:::ctrl
+        cEve["EventosController"]:::ctrl
+        cCer["CertificadosController"]:::ctrl
+        cDon["DonacionesController<br/>CampanasController"]:::ctrl
+        cVol["VoluntariosController"]:::ctrl
+        cCon["ContenidoController<br/>GaleriaController<br/>InstitucionalController"]:::ctrl
+        cRep["ReportesController<br/>IndicadoresController"]:::ctrl
+        cAdm["UsuariosController<br/>AuthController<br/>AuditoriaController"]:::ctrl
+    end
+
+    subgraph APP["FundacionJaguares.Application — Services"]
+        sCur["CursoService<br/>AsistenciaService"]:::svc
+        sEve["EventoService<br/>EncuestaService"]:::svc
+        sCer["CertificadoService<br/>PlantillaService"]:::svc
+        sDon["DonacionService<br/>AuditoriaService"]:::svc
+        sVol["VoluntariadoService"]:::svc
+        sCon["ContenidoService<br/>GaleriaService<br/>TransparenciaService"]:::svc
+        sRep["ReporteService<br/>IndicadorService"]:::svc
+        sAdm["UsuarioService<br/>AuthService"]:::svc
+        sRec["RecordatorioService<br/>(RecordatoriosWorker)"]:::svc
+    end
+
+    subgraph INF["FundacionJaguares.Infrastructure"]
+        rRepos["Repositories<br/>Curso · Evento · Certificado<br/>Donacion · Campana · Voluntario<br/>ListaEspera · Contenido"]:::repo
+        ctx["AppDbContext<br/>(EF Core)"]:::repo
+        aMail["EmailAdapter<br/>(IEmailAdapter)"]:::repo
+        aArch["AlmacenamientoArchivos"]:::repo
+    end
+
+    dom["FundacionJaguares.Domain<br/>Entidades"]:::trans
+
+    db[("PostgreSQL")]:::ext
+    redis[("Redis")]:::ext
+    smtp["SMTP"]:::ext
+
+    spa --> jwt --> rate --> API
+    cCur --> sCur
+    cEve --> sEve
+    cCer --> sCer
+    cDon --> sDon
+    cVol --> sVol
+    cCon --> sCon
+    cRep --> sRep
+    cAdm --> sAdm
+
+    APP --> rRepos
+    APP --> ctx
+    sCur & sEve & sCer & sDon & sVol & sRec --> aMail
+    sCon & sCer --> aArch
+    sRep --> redis
+    rRepos --> ctx --> db
+    aMail --> smtp
+    APP -.usa.-> dom
+    INF -.usa.-> dom
