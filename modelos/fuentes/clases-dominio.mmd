@@ -1,0 +1,201 @@
+classDiagram
+    direction LR
+
+    class Rol {
+        <<enumeration>>
+        VISITANTE
+        PARTICIPANTE
+        DOCENTE
+        ENCARGADO_EVENTOS
+        VOLUNTARIO
+        DIRECTORA
+        CONTADOR
+        COORDINADOR_VOLUNTARIADO
+    }
+    class User {
+        +Guid Id
+        +string NombreCompleto
+        +string Email
+        +string PasswordHash
+        +Rol Rol
+        +bool Activo
+    }
+
+    class Curso {
+        +Guid Id
+        +string Titulo
+        +DateOnly FechaInicio
+        +DateOnly FechaFin
+        +int CupoMaximo
+        +int CupoDisponible
+        +int AsistenciaMinimaPct
+        +string Estado
+        +Guid? DocenteId
+        +Guid? PlantillaId
+    }
+    class Inscripcion {
+        +Guid Id
+        +Guid CursoId
+        +Guid ParticipanteId
+        +string Estado
+        +DateTime FechaInscripcion
+    }
+    class ListaEspera {
+        +Guid CursoId
+        +Guid ParticipanteId
+        +string Estado
+        +DateTime? PromovidoEn
+    }
+    class AsistenciaCurso {
+        +DateOnly Fecha
+        +bool Presente
+    }
+
+    class Evento {
+        +Guid Id
+        +string Titulo
+        +string Lugar
+        +DateTime FechaInicio
+        +string Estado
+    }
+    class InscripcionEvento {
+        +string CodigoQr
+        +string Estado
+        +DateTime? CheckinEn
+    }
+
+    class Certificado {
+        +string CodigoUnico
+        +string NombreParticipante
+        +string NombreCurso
+        +DateTime EmitidoEn
+        +bool Valido
+    }
+    class PlantillaCertificado {
+        +string Nombre
+        +string TipoActividad
+        +string Texto
+        +string LogoUrl
+    }
+
+    class MedioPago {
+        <<enumeration>>
+        EFECTIVO
+        TRANSFERENCIA
+        QR
+        PASARELA
+    }
+    class Donante {
+        +string Nombre
+        +string Email
+        +bool EsAnonimo
+    }
+    class Donacion {
+        +Guid Id
+        +decimal Monto
+        +string Moneda
+        +MedioPago Medio
+        +string Referencia
+        +string Estado
+        +long NumeroComprobante
+        +Guid? VerificadoPor
+        +string MotivoRechazo
+    }
+    class ComprobantePago {
+        +byte[] Contenido
+        +string Tipo
+    }
+    class Campana {
+        +string Nombre
+        +decimal Meta
+        +DateOnly FechaLimite
+        +bool Activa
+    }
+    class AuditoriaDonacion {
+        +string Accion
+        +string UsuarioNombre
+        +string ValorAnterior
+        +string ValorNuevo
+        +DateTime CreadoEn
+    }
+
+    class Voluntario {
+        +string NombreCompleto
+        +string Email
+        +string Estado
+    }
+    class AsignacionVoluntario {
+        +string Tarea
+        +string Estado
+        +decimal? Horas
+    }
+
+    class Noticia {
+        +string Titulo
+        +string Contenido
+        +bool Publicada
+    }
+    class Album {
+        +string Titulo
+        +bool Publicado
+    }
+    class GaleriaItem {
+        +string Tipo
+        +string ImagenUrl
+        +string MiniaturaUrl
+    }
+
+    %% Servicios de aplicación (capa Application)
+    class CursoService {
+        +InscribirAsync(cursoId, participanteId) Inscripcion
+        +CancelarInscripcionAsync(cursoId, participanteId)
+        +UnirseListaEsperaAsync(cursoId, participanteId)
+    }
+    class DonacionService {
+        +RegistrarAsync(dto, registradoPor) Donacion
+        +RegistrarDonacionEnLineaAsync(dto, usuarioId, comprobante) Donacion
+        +VerificarAsync(donacionId, dto, usuarioId) Donacion
+        +EditarAsync(...) Donacion
+        +AnularAsync(...) Donacion
+    }
+    class ReporteService {
+        +Disponibles(solicitante) List
+        +ExportarAsync(clave, formato, solicitante, filtros) ArchivoReporte
+    }
+    class IEmailAdapter {
+        <<interface>>
+        +EnviarAsync(para, asunto, cuerpo)
+    }
+
+    User "1" --> "1" Rol
+    User "1" -- "0..*" Inscripcion : participante
+    Curso "1" *-- "0..*" Inscripcion
+    Curso "1" *-- "0..*" ListaEspera
+    Curso "1" *-- "0..*" AsistenciaCurso
+    Curso "0..*" --> "0..1" PlantillaCertificado
+    Curso "1" -- "0..*" Certificado : origina
+    Certificado "0..*" --> "0..1" PlantillaCertificado
+
+    Evento "1" *-- "0..*" InscripcionEvento
+
+    Donante "0..1" -- "0..*" Donacion
+    Campana "0..1" -- "0..*" Donacion
+    Donacion "1" *-- "0..1" ComprobantePago
+    Donacion "1" *-- "0..*" AuditoriaDonacion
+    Donacion --> MedioPago
+
+    Voluntario "1" *-- "0..*" AsignacionVoluntario
+    AsignacionVoluntario "0..*" --> "0..1" Evento
+    AsignacionVoluntario "0..*" --> "0..1" Curso
+
+    Album "1" o-- "0..*" GaleriaItem
+
+    CursoService ..> Curso
+    CursoService ..> Inscripcion
+    CursoService ..> ListaEspera
+    CursoService ..> IEmailAdapter
+    DonacionService ..> Donacion
+    DonacionService ..> AuditoriaDonacion
+    DonacionService ..> IEmailAdapter
+    ReporteService ..> Donacion
+    ReporteService ..> Inscripcion
