@@ -45,6 +45,7 @@ FundacionJaguares/
 │       └── services                     # Conexión API (Axios)
 ├── db/                                  # Scripts SQL (schema + seed)
 ├── docs/                                # Documentos del proyecto en PDF (manuales, despliegue, pruebas, cierre)
+├── modelos/                             # C4 (N1-N3), ADRs, UML (clases + 3 secuencias), modelo ER y matriz de trazabilidad
 └── tools/
     ├── datos-demo/                      # Cargador de datos de prueba para demostraciones
     └── documentos-pdf/                  # Fuentes de los documentos y generador de los PDF
