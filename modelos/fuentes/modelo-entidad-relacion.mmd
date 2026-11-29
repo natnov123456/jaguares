@@ -1,0 +1,138 @@
+erDiagram
+    USUARIOS ||--o{ INSCRIPCIONES : "se inscribe"
+    USUARIOS ||--o{ CURSOS : "dicta (docente)"
+    USUARIOS ||--o{ EVENTOS : "encarga"
+    USUARIOS ||--o{ CERTIFICADOS : "recibe"
+    USUARIOS ||--o| VOLUNTARIOS : "es"
+    USUARIOS ||--o{ NOTICIAS : "publica"
+    USUARIOS ||--o{ TOKENS_CONTRASENA : "tiene"
+    ROLES ||..o{ USUARIOS : "catálogo de rol"
+
+    CURSOS ||--o{ INSCRIPCIONES : "tiene"
+    CURSOS ||--o{ LISTA_ESPERA : "tiene"
+    CURSOS ||--o{ ASISTENCIAS_CURSO : "registra"
+    CURSOS ||--o{ CERTIFICADOS : "origina"
+    PLANTILLAS_CERTIFICADO ||--o{ CURSOS : "se asigna a"
+    PLANTILLAS_CERTIFICADO ||--o{ CERTIFICADOS : "da formato a"
+
+    EVENTOS ||--o{ INSCRIPCIONES_EVENTO : "tiene (QR)"
+    EVENTOS ||--o{ ASISTENCIAS_EVENTO : "registra"
+
+    ENCUESTAS ||--|{ ENCUESTA_PREGUNTAS : "contiene"
+    ENCUESTAS ||--o{ ENCUESTA_INVITACIONES : "envía"
+    ENCUESTA_INVITACIONES ||--o{ ENCUESTA_RESPUESTAS : "recibe"
+    CURSOS ||--o{ ENCUESTAS : "evalúa"
+    EVENTOS ||--o{ ENCUESTAS : "evalúa"
+
+    DONANTES ||--o{ DONACIONES : "realiza"
+    CAMPANAS ||--o{ DONACIONES : "agrupa"
+    DONACIONES ||--o| COMPROBANTES_PAGO : "adjunta"
+    DONACIONES ||--o{ AUDITORIA_DONACIONES : "deja rastro"
+    REPORTES_TRANSPARENCIA ||--|{ DESTINOS_TRANSPARENCIA : "detalla"
+
+    VOLUNTARIOS ||--o{ ASIGNACIONES_VOLUNTARIO : "recibe"
+    VOLUNTARIOS ||--o{ PARTICIPACIONES_VOLUNTARIO : "acumula horas"
+    EVENTOS ||--o{ ASIGNACIONES_VOLUNTARIO : "requiere"
+    CURSOS ||--o{ ASIGNACIONES_VOLUNTARIO : "requiere"
+
+    ALBUMES ||--o{ GALERIA : "agrupa"
+
+    USUARIOS {
+        uuid id PK
+        varchar nombre_completo
+        varchar email UK
+        varchar password_hash "BCrypt"
+        varchar rol "código del catálogo ROLES"
+        boolean activo
+    }
+    CURSOS {
+        uuid id PK
+        varchar titulo
+        uuid docente_id FK
+        date fecha_inicio
+        date fecha_fin
+        int cupo_maximo
+        int cupo_disponible "CHECK >= 0"
+        int asistencia_minima_pct
+        varchar estado
+        uuid plantilla_id FK
+    }
+    INSCRIPCIONES {
+        uuid id PK
+        uuid curso_id FK
+        uuid participante_id FK
+        varchar estado
+        timestamptz fecha_inscripcion
+    }
+    LISTA_ESPERA {
+        uuid id PK
+        uuid curso_id FK
+        uuid participante_id FK
+        varchar estado "EN_ESPERA|PROMOVIDO|RETIRADO"
+    }
+    EVENTOS {
+        uuid id PK
+        varchar titulo
+        timestamptz fecha_inicio
+        uuid encargado_id FK
+        varchar estado
+    }
+    INSCRIPCIONES_EVENTO {
+        uuid id PK
+        uuid evento_id FK
+        uuid participante_id FK
+        varchar codigo_qr UK
+        timestamptz checkin_en
+    }
+    CERTIFICADOS {
+        uuid id PK
+        varchar codigo_unico UK
+        uuid curso_id FK
+        uuid participante_id FK
+        uuid plantilla_id FK
+        boolean valido
+    }
+    DONANTES {
+        uuid id PK
+        varchar nombre
+        varchar email
+        boolean es_anonimo
+    }
+    DONACIONES {
+        uuid id PK
+        uuid donante_id FK
+        uuid campana_id FK
+        numeric monto
+        varchar medio "EFECTIVO|TRANSFERENCIA|QR"
+        varchar referencia
+        varchar estado "PENDIENTE|CONFIRMADA|RECHAZADA|ANULADA"
+        bigint numero_comprobante UK
+        uuid verificado_por FK
+    }
+    AUDITORIA_DONACIONES {
+        uuid id PK
+        uuid donacion_id FK
+        varchar accion "ALTA|EDICION|ANULACION|VERIFICACION|RECHAZO"
+        jsonb valor_anterior
+        jsonb valor_nuevo
+        timestamptz creado_en
+    }
+    CAMPANAS {
+        uuid id PK
+        varchar nombre
+        numeric meta
+        date fecha_limite
+    }
+    VOLUNTARIOS {
+        uuid id PK
+        uuid usuario_id FK
+        varchar estado
+    }
+    ASIGNACIONES_VOLUNTARIO {
+        uuid id PK
+        uuid voluntario_id FK
+        uuid evento_id FK
+        uuid curso_id FK
+        numeric horas
+        varchar estado
+    }
