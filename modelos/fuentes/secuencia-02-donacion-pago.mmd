@@ -1,0 +1,55 @@
+sequenceDiagram
+    autonumber
+    actor D as Donante
+    participant UI as Frontend React<br/>(Donar)
+    participant C as DonacionesController
+    participant S as DonacionService
+    participant A as AuditoriaService
+    participant DB as Base de datos
+    participant M as EmailAdapter
+    actor K as Contador
+
+    Note over D,UI: El donante paga por QR o transferencia<br/>en su banco (fuera del sistema)
+    D->>UI: Llena monto, medio (QR/TRANSFERENCIA), N° de operación,<br/>sube comprobante y acepta términos/privacidad
+    UI->>C: POST /api/Donaciones/en-linea (multipart/form-data)
+    C->>C: Rate limiting por IP + límite de 6 MB
+    C->>C: ConsentimientoService.Exigir(términos, privacidad)
+    C->>S: RegistrarDonacionEnLineaAsync(dto, usuarioId?, archivo)
+    S->>S: Valida monto (>0, ≤ 2 decimales), medio y formato de N° de operación
+    S->>DB: ¿Existe otra donación con el mismo N° de operación?
+    alt N° de operación repetido
+        DB-->>S: sí
+        S-->>C: ArgumentException
+        C-->>UI: 400 "Ese número de operación ya fue registrado"
+    else válido
+        S->>S: ArchivosPago.PrepararAsync (tipo y tamaño)
+        S->>DB: BEGIN TRANSACTION
+        S->>DB: INSERT donaciones (estado PENDIENTE) + comprobantes_pago
+        S->>A: Registrar(ALTA, valor nuevo)
+        A->>DB: INSERT auditoria_donaciones
+        S->>DB: COMMIT
+        S->>M: Aviso al donante "Recibimos tu donación, la estamos verificando"
+        S->>M: Aviso a la Fundación "Donación por verificar"
+        S-->>C: Donacion (PENDIENTE)
+        C-->>UI: 200 OK
+        UI-->>D: "Gracias, verificaremos tu pago"
+    end
+
+    Note over K,DB: Verificación (panel "Por verificar")
+    K->>UI: Abre "Por verificar" y revisa el comprobante contra el extracto bancario
+    UI->>C: POST /api/Donaciones/{id}/verificar { confirmar, motivo }
+    C->>S: VerificarAsync(id, dto, contadorId)
+    S->>DB: SELECT donación (debe estar PENDIENTE)
+    alt confirmar = true
+        S->>DB: UPDATE estado = CONFIRMADA, verificado_por, verificado_en
+        S->>A: Registrar(VERIFICACION, antes, después)
+        S->>DB: SaveChanges
+        S->>S: GeneradorComprobantePdf.Generar(N° comprobante)
+        S->>M: Envía comprobante PDF al donante
+    else confirmar = false
+        S->>DB: UPDATE estado = RECHAZADA, motivo_rechazo
+        S->>A: Registrar(RECHAZO, antes, después, motivo)
+        S->>DB: SaveChanges
+        S->>M: Explica al donante el motivo del rechazo
+    end
+    C-->>UI: 200 OK (donación actualizada)

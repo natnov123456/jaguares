@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor U as Contador / Directora /<br/>Enc. Operaciones
+    participant UI as Frontend React<br/>(Reportes + reportesApi)
+    participant C as ReportesController
+    participant S as ReporteService
+    participant P as IProveedorReportes<br/>(p. ej. ReportesFinanzas)
+    participant G as PlantillaPdfInstitucional /<br/>GeneradorExcel
+    participant DB as Base de datos
+
+    U->>UI: Abre "Reportes"
+    UI->>C: GET /api/Reportes
+    C->>S: Disponibles(solicitante)
+    S-->>C: Reportes permitidos para su rol
+    C-->>UI: Lista de reportes
+    U->>UI: Elige reporte, filtros (fechas, estado…) y formato
+    UI->>C: GET /api/Reportes/{clave}?formato=pdf|xlsx&desde=&hasta=…
+    C->>S: ExportarAsync(clave, formato, solicitante, filtros)
+    S->>S: Autorizar(clave, rol)
+    alt el rol no puede ver ese reporte
+        S-->>C: UnauthorizedAccessException
+        C-->>UI: 403
+    end
+    S->>S: FiltroCombinado.Validar(filtros)
+    S->>P: def.Construir(solicitante, filtros)
+    P->>DB: SELECT … (consulta del período y filtros)
+    DB-->>P: filas
+    P-->>S: TablaReporte
+    alt tabla vacía
+        S-->>C: SinDatosException
+        C-->>UI: "No hay datos para exportar"
+    else con datos
+        S->>G: Renderizar(tabla, formato, fecha)
+        G-->>S: bytes del archivo
+        S->>DB: INSERT exportaciones (usuario, rol, filtros, filas, ms, éxito)
+        S-->>C: ArchivoReporte
+        C-->>UI: 200 archivo (Cache-Control: no-store)
+        UI-->>U: Descarga reporte-AAAA-MM-DD.pdf / .xlsx
+    end

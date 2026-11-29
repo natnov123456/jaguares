@@ -1,0 +1,48 @@
+sequenceDiagram
+    autonumber
+    actor P as Participante
+    participant UI as Frontend React<br/>(página de cursos + api.js)
+    participant JWT as JWT Middleware
+    participant C as CursosController
+    participant S as CursoService
+    participant R as CursoRepository
+    participant LE as ListaEsperaRepository
+    participant DB as Base de datos
+    participant M as EmailAdapter
+
+    P->>UI: Presiona "Inscribirme"
+    UI->>JWT: POST /api/Cursos/{id}/inscribir<br/>Authorization: Bearer token
+    JWT->>JWT: Valida firma, expiración (≤60 min)<br/>y rol PARTICIPANTE/VOLUNTARIO
+    alt token inválido o rol no permitido
+        JWT-->>UI: 401 / 403
+    end
+    JWT->>C: Inscribir(id)
+    C->>S: InscribirAsync(cursoId, participanteId)
+    S->>R: ExisteInscripcionAsync(cursoId, participanteId)
+    R->>DB: SELECT EXISTS inscripciones
+    DB-->>R: false
+    S->>R: GetByIdAsync(cursoId)
+    R-->>S: Curso (estado PUBLICADO/EN_CURSO)
+    S->>R: ReservarCupoAsync(cursoId)
+    R->>DB: UPDATE cursos SET cupo_disponible = cupo_disponible - 1<br/>WHERE id = @id AND cupo_disponible > 0
+    alt 0 filas afectadas (curso lleno)
+        DB-->>R: 0
+        R-->>S: false
+        S-->>C: InvalidOperationException("No hay cupos…")
+        C-->>UI: 400 { error }
+        UI-->>P: Ofrece "Unirme a la lista de espera"
+    else 1 fila afectada (cupo reservado de forma atómica)
+        DB-->>R: 1
+        R-->>S: true
+        S->>DB: INSERT inscripciones (CONFIRMADA)
+        S->>LE: GetActivaAsync(cursoId, participanteId)
+        opt estaba en lista de espera
+            S->>DB: UPDATE lista_espera SET estado = 'PROMOVIDO'
+        end
+        S->>DB: SaveChanges (COMMIT)
+        S->>M: EnviarAsync(email, "Inscripción confirmada")
+        M-->>S: ok (o se registra el fallo sin romper la inscripción)
+        S-->>C: Inscripcion
+        C-->>UI: 200 OK { inscripción }
+        UI-->>P: "Inscripción exitosa" y cupo actualizado
+    end
