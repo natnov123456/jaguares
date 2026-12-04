@@ -54,12 +54,14 @@ builder.Services.AddScoped<IEmailAdapter, EmailAdapter>();
 builder.Services.AddScoped<IWhatsAppAdapter, WhatsAppAdapter>();
 builder.Services.AddScoped<IPaymentAdapter, PaymentAdapter>();
 
-// Archivos subidos (galería): en disco, servidos por la propia API bajo /uploads.
+// Archivos subidos (galería): en la base de datos, con copia en disco que la propia API sirve bajo /uploads.
 // La carpeta se puede cambiar con "Almacenamiento:RutaLocal" (no se sube al repositorio).
 var rutaUploads = builder.Configuration["Almacenamiento:RutaLocal"]
                   ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "uploads");
 var almacenamiento = new AlmacenamientoLocal(rutaUploads, "/uploads");
-builder.Services.AddSingleton<IAlmacenamientoArchivos>(almacenamiento);
+builder.Services.AddSingleton(almacenamiento);
+builder.Services.AddSingleton<AlmacenamientoPersistente>();
+builder.Services.AddSingleton<IAlmacenamientoArchivos>(sp => sp.GetRequiredService<AlmacenamientoPersistente>());
 
 // 4) Services
 var cfg = builder.Configuration;
@@ -258,6 +260,13 @@ if (app.Environment.IsDevelopment() || cfg.GetValue<bool>("Swagger:Habilitado"))
     app.UseSwaggerUI();
 }
 
+// Si el servidor perdió una imagen (reinicio en la nube), se recupera de la base antes de servirla
+app.Use(async (ctx, siguiente) =>
+{
+    if (ctx.Request.Path.StartsWithSegments("/uploads"))
+        await ctx.RequestServices.GetRequiredService<AlmacenamientoPersistente>().AsegurarEnDiscoAsync(ctx.Request.Path.Value!);
+    await siguiente(ctx);
+});
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(almacenamiento.Raiz),

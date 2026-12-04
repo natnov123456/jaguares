@@ -34,6 +34,7 @@ public class AppDbContext : DbContext
     public DbSet<AsignacionVoluntario> AsignacionesVoluntario => Set<AsignacionVoluntario>();
     public DbSet<Noticia> Noticias => Set<Noticia>();
     public DbSet<GaleriaItem> Galeria => Set<GaleriaItem>();
+    public DbSet<ArchivoGuardado> ArchivosSubidos => Set<ArchivoGuardado>();
     public DbSet<Album> Albumes => Set<Album>();
     public DbSet<NotificacionLog> NotificacionesLog => Set<NotificacionLog>();
     public DbSet<Encuesta> Encuestas => Set<Encuesta>();
@@ -67,6 +68,7 @@ public class AppDbContext : DbContext
             e.HasKey(x => x.DonacionId);
             e.HasOne<Donacion>().WithOne().HasForeignKey<ComprobantePago>(x => x.DonacionId).OnDelete(DeleteBehavior.Cascade);
         });
+        mb.Entity<ArchivoGuardado>(e => { e.ToTable("archivos_subidos"); e.HasKey(x => x.Url); });
         mb.Entity<Consentimiento>(e => { e.ToTable("consentimientos"); e.HasKey(x => x.Id); });
 
         mb.Entity<Exportacion>(e =>

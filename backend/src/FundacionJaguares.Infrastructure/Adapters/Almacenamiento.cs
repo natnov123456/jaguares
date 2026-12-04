@@ -59,6 +59,19 @@ public partial class AlmacenamientoLocal : IAlmacenamientoArchivos
         return ruta is not null && File.Exists(ruta) ? await File.ReadAllBytesAsync(ruta) : null;
     }
 
+    public bool Existe(string? urlPublica) => File.Exists(RutaLocal(urlPublica));
+
+    // Vuelve a escribir un archivo que el disco perdió. Se escribe aparte y se mueve, para que nadie lea uno a medias.
+    public async Task RestaurarAsync(string urlPublica, byte[] contenido)
+    {
+        if (RutaLocal(urlPublica) is not { } ruta) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
+        var temporal = $"{ruta}.{Guid.NewGuid():N}.tmp";
+        await File.WriteAllBytesAsync(temporal, contenido);
+        try { File.Move(temporal, ruta, overwrite: true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { File.Delete(temporal); } // otra solicitud ya la restauró
+    }
+
     // Null si la URL no corresponde a un archivo dentro de la carpeta de subidas (nunca se accede fuera de ella)
     private string? RutaLocal(string? urlPublica)
     {
