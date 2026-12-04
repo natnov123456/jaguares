@@ -42,6 +42,27 @@ public class ContenidoTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Galeria_recupera_las_fotos_si_el_servidor_pierde_su_disco()
+    {
+        var dir = await api.DirectoraAsync();
+        var id = (await (await dir.PostJsonAsync("/api/Galeria/albumes", new { titulo = "Persistente", descripcion = (string?)null, publicado = true })).JsonAsync()).Id();
+        await (await dir.PostAsync($"/api/Galeria/albumes/{id}/imagenes",
+            Archivo("archivos", "foto grande.jpg", ArchivosYPdfTests.Imagen(2500, 1200, SKEncodedImageFormat.Jpeg), "image/jpeg"))).EsperarAsync(HttpStatusCode.OK);
+        var item = (await (await dir.GetAsync($"/api/Galeria/albumes/{id}")).JsonAsync()).GetProperty("items")[0];
+        var url = item.GetProperty("imagenUrl").GetString()!;
+        var original = await api.Anonimo().GetByteArrayAsync(url);
+
+        // Reinicio en la nube: el disco queda vacío
+        Directory.Delete(Path.Combine(api.CarpetaUploads, "galeria", url.Split('/')[3]), recursive: true);
+        Assert.Equal(original, await api.Anonimo().GetByteArrayAsync(url));
+        Assert.NotEmpty(await api.Anonimo().GetByteArrayAsync(item.GetProperty("miniaturaUrl").GetString()!));
+
+        // Al borrar la foto se borra también de la base: ya no se puede recuperar
+        await (await dir.DeleteAsync($"/api/Galeria/items/{item.Id()}")).EsperarAsync(HttpStatusCode.NoContent);
+        await (await api.Anonimo().GetAsync(url)).EsperarAsync(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Galeria_albumes_imagenes_con_miniatura_videos_y_errores_claros()
     {
         var dir = await api.DirectoraAsync();

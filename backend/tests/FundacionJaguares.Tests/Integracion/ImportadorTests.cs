@@ -30,12 +30,15 @@ public class ImportadorTests(ApiFixture api)
             $"\"Rosa, la del mercado\",rosa.{marca}@correo.com,,INACTIVO,01/02/2026",
             $"Mal correo,no-es-correo,70000000,ACTIVO,01/02/2026",
         ]);
+        // Siempre en el futuro, para que el curso importado quede PUBLICADO sin importar cuándo se ejecute la prueba
+        var inicio = DateTime.UtcNow.AddDays(30).ToString("dd'/'MM'/'yyyy");
+        var fin = DateTime.UtcNow.AddDays(50).ToString("dd'/'MM'/'yyyy");
         File.WriteAllLines(Path.Combine(dir, "cursos.csv"),
         [
             "titulo;descripcion;fecha_inicio;fecha_fin;cupo;asistencia_minima;correo_docente",
-            $"Taller {marca};Reciclaje;01/12/2026;20/12/2026;25;75%;docente.{marca}@fundacion.org",
-            $"Fechas al revés {marca};;20/12/2026;01/12/2026;25;80;",
-            $"Sin docente válido {marca};;01/12/2026;20/12/2026;10;80;nadie.{marca}@fundacion.org",
+            $"Taller {marca};Reciclaje;{inicio};{fin};25;75%;docente.{marca}@fundacion.org",
+            $"Fechas al revés {marca};;{fin};{inicio};25;80;",
+            $"Sin docente válido {marca};;{inicio};{fin};10;80;nadie.{marca}@fundacion.org",
         ]);
         File.WriteAllLines(Path.Combine(dir, "donaciones.csv"),
         [
